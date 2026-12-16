@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نبض‌آرا | پایش هوشمند ریتم قلب</title>
+<style>
+  :root{
+    --paper:#EFF4F3;
+    --card:#FFFFFF;
+    --ink:#10303A;
+    --ink-soft:#4B6670;
+    --line:#D3E0DE;
+    --teal:#0F7C78;
+    --screen:#0C2A33;
+    --screen-grid:#1B4450;
+    --trace:#B9F4E2;
+    --low:#1E7B5A;
+    --mid:#B76E00;
+    --high:#B3261E;
+    --low-bg:#E3F3EB;
+    --mid-bg:#FBEFD9;
+    --high-bg:#FBE6E4;
+    --font:"Vazirmatn","Vazir","IRANSansX","IRANSans",Tahoma,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--font);font-size:15px;line-height:1.75;
+  }
+  .lang-toggle{position:absolute;top:18px;inset-inline-end:20px;z-index:5;border:1px solid rgba(8,127,140,.28);background:rgba(255,255,255,.82);color:#087f8c;border-radius:999px;padding:8px 16px;font:700 12px var(--font);cursor:pointer;box-shadow:0 4px 14px rgba(20,60,75,.08)}
+  .lang-toggle:hover{background:#e8f7f6}
+  .wrap{max-width:1120px;margin:0 auto;padding:24px 16px 40px}
+  header{margin-bottom:20px}
+  h1{margin:0 0 4px;font-size:26px;font-weight:800;letter-spacing:0}
+  header p{margin:0;color:var(--ink-soft);max-width:60ch}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+  .results{position:sticky;top:16px}
+  @media (max-width:880px){
+    .layout{grid-template-columns:1fr}
+    .results{position:static;order:-1}
+  }
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .panel + .panel{margin-top:16px}
+  .panel h2{margin:0 0 2px;font-size:17px;font-weight:700}
+  .panel .sub{margin:0 0 14px;color:var(--ink-soft);font-size:13px}
+
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .presets button{
+    font:inherit;font-size:13px;color:var(--ink);background:var(--paper);
+    border:1px solid var(--line);border-radius:999px;padding:5px 14px;cursor:pointer;
+  }
+  .presets button:hover{border-color:var(--teal)}
+
+  .field{padding:10px 0;border-top:1px solid var(--line)}
+  .field:first-of-type{border-top:0}
+  .field-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .field label{font-weight:600}
+  .field label small{font-weight:400;color:var(--ink-soft);margin-inline-start:10px;direction:ltr;display:inline-block}
+  .num{display:flex;align-items:center;gap:6px}
+  .num input{
+    width:88px;font:inherit;font-variant-numeric:tabular-nums;text-align:center;direction:ltr;
+    border:1px solid var(--line);border-radius:8px;padding:3px 6px;background:var(--paper);color:var(--ink);
+  }
+  .num span{font-size:12px;color:var(--ink-soft);min-width:34px;direction:ltr;text-align:right}
+  .field input[type=range]{width:100%;margin:8px 0 0;accent-color:var(--teal);direction:ltr}
+  .hint{font-size:12px;color:var(--ink-soft);margin-top:2px}
+  .hint.warn{color:var(--mid);font-weight:600}
+  :focus-visible{outline:3px solid #6FB8F0;outline-offset:2px;border-radius:6px}
+
+  /* Result */
+  .verdict{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .pct{font-size:56px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+  .pct small{font-size:24px;font-weight:700;margin-inline-start:2px}
+  .badge{font-weight:700;padding:4px 14px;border-radius:999px;font-size:14px}
+  .lvl-low{color:var(--low)} .lvl-mid{color:var(--mid)} .lvl-high{color:var(--high)}
+  .badge.lvl-low{background:var(--low-bg)} .badge.lvl-mid{background:var(--mid-bg)} .badge.lvl-high{background:var(--high-bg)}
+  .msg{margin:10px 0 14px;color:var(--ink-soft)}
+
+  .meter{position:relative;height:12px;border-radius:6px;display:flex;overflow:visible;direction:ltr;margin:6px 0 4px}
+  .meter i{display:block;height:100%}
+  .meter i:nth-child(1){width:35%;background:#9BD3B9;border-radius:6px 0 0 6px}
+  .meter i:nth-child(2){width:25%;background:#EBC57A}
+  .meter i:nth-child(3){width:40%;background:#E09A92;border-radius:0 6px 6px 0}
+  .marker{
+    position:absolute;top:-5px;width:4px;height:22px;background:var(--ink);border-radius:2px;
+    transform:translateX(-50%);transition:left .25s ease;
+  }
+  .scale{display:flex;justify-content:space-between;direction:ltr;font-size:11px;color:var(--ink-soft)}
+
+  .screen{
+    background:var(--screen);border-radius:12px;padding:0;overflow:hidden;margin-top:16px;
+    direction:ltr;
+  }
+  .screen canvas{display:block;width:100%;height:170px}
+  .screen-cap{
+    direction:rtl;padding:12px 16px;font-size:12px;color:#c5e2e8;
+    border-top:1px solid rgba(103,210,204,.24);
+    background:linear-gradient(115deg,#142b40 0%,#153747 58%,#17434a 100%);
+    display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  }
+
+  .impact-row{display:grid;grid-template-columns:130px 1fr 54px;gap:10px;align-items:center;margin:7px 0;font-size:13px}
+  .impact-track{position:relative;height:10px;background:var(--paper);border-radius:5px;direction:ltr}
+  .impact-track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--ink-soft)}
+  .impact-bar{position:absolute;top:0;bottom:0;border-radius:5px}
+  .impact-val{font-variant-numeric:tabular-nums;text-align:left;direction:ltr;color:var(--ink-soft)}
+  .legend{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-soft);margin-top:6px}
+
+  .foot{margin-top:16px;font-size:12px;color:var(--ink-soft)}
+  .foot b{color:var(--ink)}
+  @media (prefers-reduced-motion:reduce){.marker{transition:none}}
+
+  /* ---------- UI polish: visual layer only ---------- */
+  :root{
+    --paper:#f3f7fb;
+    --card:#ffffff;
+    --ink:#142d3d;
+    --ink-soft:#607786;
+    --line:#e1eaf0;
+    --teal:#087f8c;
+    --screen:#071f2b;
+    --screen-grid:#173d4a;
+    --trace:#b9f4e2;
+    --low:#16845d;
+    --mid:#b7791f;
+    --high:#c2413b;
+    --low-bg:#e5f6ee;
+    --mid-bg:#fff4df;
+    --high-bg:#fff0ee;
+  }
+  body{
+    background:
+      radial-gradient(ellipse at 8% 0%, rgba(8,127,140,.10), transparent 34rem),
+      radial-gradient(ellipse at 100% 20%, rgba(64,126,180,.08), transparent 30rem),
+      var(--paper);
+    color:var(--ink);
+  }
+  .wrap{max-width:1240px;padding:32px 22px 48px}
+  header{
+    position:relative;
+    margin-bottom:26px;
+    padding:26px 30px 24px;
+    border:1px solid rgba(210,226,235,.9);
+    border-radius:22px;
+    background:linear-gradient(115deg,#ffffff 0%,#f7fcfd 62%,#eaf6f7 100%);
+    box-shadow:0 12px 34px rgba(28,66,85,.07);
+    overflow:hidden;
+  }
+  header::after{
+    content:"";
+    position:absolute;
+    left:-28px;bottom:-76px;
+    width:220px;height:220px;border-radius:50%;
+    background:rgba(8,127,140,.07);
+  }
+  header::before{
+    content:"♥";
+    position:absolute;left:38px;top:50%;
+    transform:translateY(-50%);
+    display:grid;place-items:center;
+    width:66px;height:66px;border-radius:20px;
+    color:#087f8c;background:#e4f5f4;
+    font-size:30px;z-index:1;
+  }
+  header{padding-top:58px}
+  h1{font-size:clamp(22px,3vw,30px);margin:0 0 8px;position:relative;z-index:1}
+  header p{max-width:68ch;font-size:14px;position:relative;z-index:1}
+  .layout{grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:22px}
+  .panel{
+    border:1px solid #e3ebf0;
+    border-radius:20px;
+    padding:22px;
+    box-shadow:0 8px 26px rgba(26,58,77,.055);
+    transition:box-shadow .2s ease,transform .2s ease;
+  }
+  .panel:hover{box-shadow:0 12px 30px rgba(26,58,77,.085)}
+  .panel h2{font-size:18px;letter-spacing:-.2px}
+  .panel .sub{font-size:13px;margin:3px 0 17px}
+  .presets{gap:9px;margin:4px 0 18px}
+  .presets button{
+    padding:8px 15px;
+    border-radius:12px;
+    background:#f4f9fb;
+    border-color:#dce9ee;
+    font-size:12px;font-weight:600;
+    transition:all .18s ease;
+  }
+  .presets button:hover{
+    color:#076d78;background:#e7f5f5;
+    border-color:#8fc9ca;transform:translateY(-1px);
+  }
+  .field{
+    padding:13px 14px;
+    margin:7px 0;
+    border:1px solid #edf1f4;
+    border-radius:14px;
+    background:#fcfdfe;
+    transition:border-color .18s ease,background .18s ease;
+  }
+  .field:focus-within{border-color:#8cc9ce;background:#f7fcfc}
+  .field-top{align-items:center}
+  .field label{font-size:14px}
+  .field label small{font-size:11px;opacity:.8}
+  .num{gap:8px}
+  .num input{
+    width:94px;min-height:36px;
+    border-radius:10px;border-color:#dce7ed;
+    background:#fff;font-weight:700;
+  }
+  .num input:focus{border-color:var(--teal);outline:3px solid rgba(8,127,140,.12)}
+  .num span{font-size:11px}
+  .field input[type=range]{margin:10px 0 1px;cursor:pointer}
+  .hint{font-size:11px;min-height:18px}
+  .results{top:18px}
+  .results>.panel:first-child{
+    background:linear-gradient(145deg,#fff 0%,#fbfefe 72%,#f1f9f9 100%);
+  }
+  .verdict{align-items:center;padding:5px 0 2px}
+  .pct{font-size:clamp(48px,6vw,66px);letter-spacing:-2px}
+  .pct small{font-size:25px}
+  .badge{padding:7px 17px;border-radius:12px;font-size:13px}
+  .msg{font-size:13px;line-height:1.9;margin:12px 0 18px}
+  .meter{height:14px;border-radius:99px;margin:10px 0 6px}
+  .meter i:nth-child(1){border-radius:99px 0 0 99px}
+  .meter i:nth-child(3){border-radius:0 99px 99px 0}
+  .marker{height:24px;top:-5px;width:4px;box-shadow:0 1px 5px #53636b}
+  .screen{border-radius:16px;margin-top:20px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+  .screen canvas{height:180px}
+  .screen-cap{font-size:11px;padding:10px 14px}
+  .impact-row{grid-template-columns:minmax(105px,145px) 1fr 54px;gap:12px;margin:11px 0;font-size:12px}
+  .impact-track{height:11px;background:#edf3f5}
+  .impact-val{font-weight:700;font-size:11px}
+  .legend{padding-top:8px;border-top:1px solid #edf1f4}
+  .foot{
+    padding:14px 16px;
+    border:1px solid #e2ebef;border-radius:14px;
+    background:rgba(255,255,255,.72);
+    line-height:2;
+  }
+  :focus-visible{outline:3px solid rgba(42,151,192,.45);outline-offset:3px}
+  @media(max-width:880px){
+    .wrap{padding:18px 13px 30px}
+    header{padding:22px 20px 22px}
+    header::before{display:none}
+    .layout{gap:14px}
+    .results{order:-1}
+    .panel{padding:18px;border-radius:17px}
+  }
+  @media(max-width:520px){
+    body{font-size:14px}
+    .wrap{padding:12px 10px 24px}
+    header{padding:20px 17px;border-radius:17px;margin-bottom:15px}
+    h1{font-size:21px}
+    header p{font-size:12px}
+    .panel{padding:15px}
+    .field{padding:11px 10px}
+    .field-top{align-items:flex-start}
+    .field label{font-size:13px}
+    .field label small{display:block;margin:1px 0 0}
+    .num input{width:82px;min-height:34px}
+    .num span{min-width:28px}
+    .pct{font-size:48px}
+    .impact-row{grid-template-columns:104px 1fr 46px;gap:7px;font-size:11px}
+    .screen canvas{height:150px}
+    .screen-cap{font-size:10px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
+  }
+
+
+  /* About project — separated from the live screening workspace */
+  .about-project{
+    position:relative;display:grid;grid-template-columns:minmax(190px,.72fr) minmax(0,1.8fr);
+    gap:28px;align-items:start;margin-top:34px;padding:28px 30px;
+    border:1px solid rgba(111,157,174,.28);border-radius:22px;
+    background:linear-gradient(125deg,#102b3b 0%,#132f43 58%,#123b49 100%);
+    color:#edf7fa;box-shadow:0 18px 42px rgba(9,35,51,.16);overflow:hidden;
+  }
+  .about-project::after{content:"";position:absolute;inset:auto -55px -110px auto;width:260px;height:260px;
+    border:1px solid rgba(139,226,211,.13);border-radius:50%;box-shadow:0 0 0 22px rgba(139,226,211,.035),0 0 0 46px rgba(139,226,211,.025);pointer-events:none}
+  .about-head,.about-content{position:relative;z-index:1}
+  .about-kicker{display:inline-block;margin-bottom:8px;color:#83d9cd;font-size:10px;font-weight:800;letter-spacing:2px;direction:ltr}
+  .about-head h2{margin:0 0 8px;font-size:22px;color:#f5fbfd}
+  .about-head>p{margin:0;color:#a9c2cc;font-size:13px;line-height:1.9}
+  .about-model{margin:0 0 18px;color:#d9e9ee;font-size:14px;line-height:2}
+  .about-model strong{color:#8ce0d1;font-weight:800}
+  .about-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+  .about-stat{min-width:0;padding:13px 10px;border:1px solid rgba(160,198,210,.17);border-radius:13px;
+    background:rgba(255,255,255,.055);text-align:center}
+  .about-stat strong{display:block;color:#9be5d7;font-size:21px;line-height:1.5;font-weight:800;font-variant-numeric:tabular-nums}
+  .about-stat span{display:block;color:#b8cbd2;font-size:11px;white-space:nowrap}
+  .about-note{display:flex;align-items:flex-start;gap:10px;margin-top:16px;padding:12px 14px;
+    border:1px solid rgba(255,204,128,.2);border-radius:12px;background:rgba(255,190,92,.07)}
+  .about-note-icon{flex:0 0 20px;width:20px;height:20px;display:grid;place-items:center;border-radius:50%;
+    background:rgba(255,204,128,.17);color:#ffd18c;font:700 12px Georgia,serif}
+  .about-note p{margin:0;color:#d5dfe2;font-size:12px;line-height:1.9}
+  @media(max-width:760px){.about-project{grid-template-columns:1fr;gap:14px;padding:23px 20px;margin-top:24px}
+    .about-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.about-stat strong{font-size:19px}}
+  @media(max-width:420px){.about-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+</style>
+
+<style id="dark-redesign">
+:root{
+  color-scheme:dark;
+  --paper:#080d18;
+  --card:#111a2b;
+  --ink:#edf4ff;
+  --ink-soft:#9aabc4;
+  --line:#263650;
+  --teal:#55d6c2;
+  --screen:#050b14;
+  --screen-grid:#193448;
+  --trace:#68f0cb;
+  --low:#4bd6a0;
+  --mid:#ffc76a;
+  --high:#ff7185;
+  --low-bg:#12382f;
+  --mid-bg:#3b2b18;
+  --high-bg:#401f2b;
+  --font:"Vazirmatn","Vazir","IRANSansX","IRANSans",Tahoma,"Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{background:#080d18;scroll-behavior:smooth}
+body{
+  min-height:100vh;
+  color:var(--ink);
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(38,112,151,.22),transparent 34rem),
+    radial-gradient(ellipse at 92% 18%,rgba(24,163,145,.13),transparent 30rem),
+    linear-gradient(145deg,#080d18 0%,#0b1322 52%,#0a1020 100%);
+  font-family:var(--font);font-size:15px;line-height:1.8;
+}
+.wrap{max-width:1380px;padding:34px 22px 56px}
+header{
+  position:relative;overflow:hidden;
+  padding:30px 32px;margin:0 0 24px;
+  border:1px solid rgba(95,210,207,.2);border-radius:26px;
+  background:linear-gradient(115deg,rgba(19,43,65,.96),rgba(15,29,48,.94) 58%,rgba(13,54,57,.8));
+  box-shadow:0 20px 60px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.05);
+}
+header:after{
+  content:"";position:absolute;left:-50px;top:-100px;width:300px;height:300px;
+  border:1px solid rgba(85,214,194,.13);border-radius:50%;
+  box-shadow:0 0 0 28px rgba(85,214,194,.025),0 0 0 58px rgba(85,214,194,.02);
+  pointer-events:none;
+}
+h1{font-size:clamp(25px,3vw,36px);font-weight:900;letter-spacing:-.5px;color:#f4fbff}
+header p{color:#afc3d8;max-width:70ch}
+.layout{grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr);gap:22px}
+.layout>*,.results{min-width:0}
+.results{position:sticky;top:14px}
+.card,.panel,.result-card,section,fieldset{
+  color:var(--ink);
+}
+.card,.panel,.result-card{
+  background:linear-gradient(155deg,rgba(21,33,53,.98),rgba(14,24,41,.98))!important;
+  border:1px solid #293b57!important;border-radius:22px!important;
+  box-shadow:0 14px 38px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.layout>div,.layout>section{min-width:0}
+h2,h3,h4,label,strong{color:#eaf3ff}
+p,small,.muted,.hint,.description{color:var(--ink-soft)}
+input,select,textarea{
+  color:#edf6ff!important;background:#0a1424!important;
+  border:1px solid #344964!important;border-radius:12px!important;
+  accent-color:#55d6c2;
+}
+input:focus,select:focus,textarea:focus{
+  outline:none!important;border-color:#55d6c2!important;
+  box-shadow:0 0 0 3px rgba(85,214,194,.14)!important;
+}
+input[type=range]{background:transparent!important;border:0!important;box-shadow:none!important}
+input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:10px;background:linear-gradient(90deg,#246b78,#55d6c2)}
+input[type=range]::-webkit-slider-thumb{
+  margin-top:-5px;width:17px;height:17px;border-radius:50%;
+  background:#eafffb;border:3px solid #55d6c2;box-shadow:0 0 0 4px rgba(85,214,194,.13)
+}
+input[type=range]::-moz-range-track{height:7px;border-radius:10px;background:#285568}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#eafffb;border:3px solid #55d6c2}
+button,.btn{
+  color:#061b20!important;background:linear-gradient(135deg,#70ead5,#43c5b7)!important;
+  border:0!important;border-radius:12px!important;font-weight:800!important;
+  box-shadow:0 7px 18px rgba(49,193,177,.17);
+  transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;
+}
+button:hover,.btn:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 11px 24px rgba(49,193,177,.24)}
+button:active,.btn:active{transform:translateY(0)}
+button.secondary,.secondary,button.ghost,.ghost{
+  color:#c7d8ed!important;background:#1a2a42!important;border:1px solid #344964!important;box-shadow:none!important
+}
+.badge,.pill,.tag{
+  border:1px solid rgba(85,214,194,.22);
+  background:#163b43!important;color:#8ef0dc!important;border-radius:999px!important;
+}
+hr{border:0;border-top:1px solid #263650}
+table{color:var(--ink);border-color:#2b3c55}
+th{color:#bfe8e4;background:#152b3c}
+td,th{border-color:#293b54}
+canvas{
+  max-width:100%;border:1px solid #25465a;border-radius:16px;
+  background:#050b14;box-shadow:inset 0 0 35px rgba(28,108,119,.12)
+}
+svg{max-width:100%}
+a{color:#71dfd0}
+:focus-visible{outline:2px solid #65dfcf!important;outline-offset:3px}
+@media(max-width:900px){
+  .wrap{padding:18px 13px 36px}
+  .layout{grid-template-columns:1fr}
+  .results{position:static}
+  header{padding:24px 20px;border-radius:20px}
+}
+@media(max-width:520px){
+  body{font-size:14px}
+  .wrap{padding:12px 10px 28px}
+  header{padding:20px 17px;margin-bottom:15px}
+  h1{font-size:24px}
+  .card,.panel,.result-card{border-radius:17px!important}
+  button,.btn{min-height:42px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{scroll-behavior:auto!important;transition:none!important}
+}
+</style>
+
+
+<style id="typography-contrast-fix">
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap');
+:root{
+  --font:"Vazirmatn",Tahoma,"Segoe UI",sans-serif;
+  --ink:#f0f6ff;
+  --ink-soft:#b7c6da;
+  --line:#344761;
+  --low:#72e0ad;
+  --mid:#ffd27c;
+  --high:#ff91a0;
+  --low-bg:#153d32;
+  --mid-bg:#49351d;
+  --high-bg:#4a2631;
+}
+html,body,body *:not(svg):not(path){font-family:var(--font)!important}
+body{color:#f0f6ff!important}
+h1,h2,h3,h4,h5,h6,label,strong,b,legend,.field label,.impact-row>span:first-child{
+  color:#f1f6ff!important;
+}
+p,small,.muted,.description,.msg,.foot,.sub,.hint,.scale,.legend,.num span{
+  color:#bac9dc!important;
+}
+.field label small{color:#9fb4cb!important}
+input,select,textarea,option{
+  color:#f1f7ff!important;background-color:#101d30!important;
+  border-color:#405571!important;
+}
+input::placeholder,textarea::placeholder{color:#93a7c0!important;opacity:1}
+input:disabled,select:disabled,textarea:disabled{color:#9eafc5!important;background:#172338!important}
+button,.btn,.presets button{
+  font-family:var(--font)!important;font-weight:700!important;
+}
+.presets button{color:#eaf5ff!important;background:#1a2a42!important;border-color:#405571!important}
+.presets button:hover{color:#ffffff!important;background:#23405a!important}
+button:not(.secondary):not(.ghost),.btn:not(.secondary):not(.ghost){color:#062229!important}
+button.secondary,button.ghost,.secondary,.ghost{color:#e4efff!important}
+a{color:#8ce9df!important;text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:#c1fff4!important}
+.badge.lvl-low{color:#a7f5cf!important;background:#164635!important;border:1px solid #347e61!important}
+.badge.lvl-mid{color:#ffe0a2!important;background:#4b361d!important;border:1px solid #98703a!important}
+.badge.lvl-high{color:#ffb5c0!important;background:#4d2632!important;border:1px solid #995064!important}
+.lvl-low{color:#79e7b5!important}.lvl-mid{color:#ffd27c!important}.lvl-high{color:#ff91a0!important}
+.hint.warn{color:#ffd27c!important}
+.meter i:nth-child(1){background:#55c995!important}
+.meter i:nth-child(2){background:#e8b65b!important}
+.meter i:nth-child(3){background:#e87986!important}
+.impact-track{background:#1b2b41!important}
+.impact-val{color:#c6d5e8!important}
+.field{border-color:#2b3d56!important}
+.field:focus-within{background:#14263a!important;border-color:#4b9d9c!important}
+.panel h2,.panel h3{color:#f1f6ff!important}
+header p{color:#c1d0e3!important}
+#ecg-caption,.ecg-caption{color:#b9d3e2!important}
+::selection{background:#286d70;color:#fff}
+:focus-visible{outline:3px solid #80e8dc!important;outline-offset:3px}
+@media(max-width:520px){body{font-size:15px}}
+</style>
+
+
+<style id="feature-dark-surface-fix">
+/* فقط ردیف‌های ویژگی‌ها تیره می‌شوند؛ نام هر ویژگی روشن و واضح باقی می‌ماند. */
+#fields .field{
+  background:#101b2c!important;
+  border:1px solid #293d57!important;
+  border-radius:13px!important;
+  padding:12px 14px!important;
+  margin:9px 0!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.025)!important;
+}
+#fields .field:focus-within{
+  background:#14243a!important;
+  border-color:#4b9d9c!important;
+}
+#fields .field-top{gap:10px}
+#fields .field label,
+#fields .field label strong{
+  color:#f3f7ff!important;
+  font-weight:700!important;
+  opacity:1!important;
+}
+#fields .field label small{
+  color:#a9bdd5!important;
+  opacity:1!important;
+}
+#fields .field .hint,
+#fields .field .num span{
+  color:#b9c9dc!important;
+}
+#fields .field input[type="number"]{
+  color:#f4f8ff!important;
+  background:#091323!important;
+  border:1px solid #3a506c!important;
+}
+#fields .field input[type="range"]{
+  background:transparent!important;
+}
+</style>
+
+
+<style id="all-light-panels-dark">
+/* یکپارچه‌سازی تمام سطوح روشن باقی‌مانده با تم تیره */
+header{
+  background:linear-gradient(120deg,#14243a 0%,#102b3b 58%,#123b40 100%)!important;
+  border:1px solid #2b5261!important;
+  box-shadow:0 18px 42px rgba(0,0,0,.28)!important;
+}
+header h1{color:#f4f8ff!important}
+header p{color:#c1d0e2!important}
+header:before{
+  color:#8ef0dc!important;
+  background:#173d46!important;
+}
+header:after{background:rgba(85,214,194,.06)!important}
+
+.brand-kicker{
+  position:relative;z-index:2;
+  display:inline-flex;align-items:center;
+  margin:0 0 8px;padding:4px 10px;
+  border:1px solid rgba(104,224,208,.25);
+  border-radius:999px;
+  background:#102f3a;color:#82e6d6;
+  font:700 10px/1.5 system-ui,sans-serif;
+  letter-spacing:1.2px;
+}
+
+.foot{
+  color:#d5e1ef!important;
+  background:linear-gradient(135deg,#14243a,#102b3a)!important;
+  border:1px solid #315064!important;
+  border-radius:18px!important;
+  padding:17px 19px!important;
+  box-shadow:0 12px 30px rgba(0,0,0,.22)!important;
+}
+.foot b{color:#8ce8d8!important}
+
+.presets button{
+  color:#e7f2ff!important;
+  background:linear-gradient(145deg,#1b304a,#14243a)!important;
+  border:1px solid #38516d!important;
+  box-shadow:0 5px 14px rgba(0,0,0,.18)!important;
+}
+.presets button:hover{
+  color:#9af3e3!important;
+  background:#1b3d4a!important;
+  border-color:#56b9ad!important;
+}
+.presets button:focus-visible{
+  outline:2px solid #6be0cf!important;outline-offset:3px;
+}
+
+/* هیچ کارت داخلی یا بخش نتیجه‌ای سفید نماند */
+.panel,.results>.panel:first-child,.card,.result-card{
+  background:linear-gradient(155deg,#15243a 0%,#101d30 100%)!important;
+  border-color:#2b405b!important;
+  color:#edf4ff!important;
+}
+.panel h2,.panel h3,.panel label{color:#f0f6ff!important}
+.panel .sub,.screen-cap,.scale,.legend{color:#b4c5da!important}
+.field,.field:focus-within{
+  background:#101c2e!important;
+  border-color:#2b405b!important;
+}
+.num input,input[type="number"],select,textarea{
+  color:#f3f7ff!important;background:#091525!important;
+  border-color:#3a526f!important;
+}
+button{color:#061b20}
+
+.brand-lockup{position:relative;z-index:2;display:flex;align-items:center;gap:14px;width:max-content;max-width:100%;margin:2px 0 10px}
+.brand-mark{width:62px;height:62px;display:grid;place-items:center;flex:0 0 62px;border-radius:20px;background:linear-gradient(145deg,rgba(101,240,208,.16),rgba(73,184,255,.12),rgba(183,138,255,.15));border:1px solid rgba(133,219,239,.28);box-shadow:0 8px 24px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.12)}
+.brand-mark svg{width:52px;height:52px;display:block}
+.brand-copy h1{margin:0!important;font-size:clamp(29px,4vw,39px)!important;font-weight:900;letter-spacing:-1px;background:linear-gradient(90deg,#8cf3d9 0%,#77d5ff 52%,#c6a5ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;line-height:1.25}
+.brand-copy span{display:block;margin-top:3px;color:#b9d1e4;font-size:13px;font-weight:600;letter-spacing:.1px}
+@media(max-width:520px){.lang-toggle{top:12px;inset-inline-end:12px;padding:6px 12px}.brand-lockup{gap:11px}.brand-mark{width:54px;height:54px;flex-basis:54px;border-radius:17px}.brand-mark svg{width:46px;height:46px}.brand-copy h1{font-size:30px!important}}
+</style>
+
+
+<style id="mixed-light-dark-theme">
+/* Mixed theme: bright workspace surfaces with focused dark clinical panels */
+:root{
+  color-scheme:light;
+  --paper:#edf3f7;
+  --card:#ffffff;
+  --ink:#183247;
+  --ink-soft:#5d7486;
+  --line:#d7e2ea;
+  --teal:#087f8c;
+}
+html{background:#edf3f7!important}
+body{
+  color:#183247!important;
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(27,151,157,.12),transparent 34rem),
+    radial-gradient(ellipse at 100% 20%,rgba(64,126,180,.10),transparent 30rem),
+    linear-gradient(145deg,#f5f8fb 0%,#eaf1f6 55%,#f3f7fa 100%)!important;
+}
+/* Header remains the dark visual anchor */
+header{
+  background:linear-gradient(115deg,#14283d 0%,#12394a 58%,#105052 100%)!important;
+  border:1px solid #31586a!important;
+  box-shadow:0 18px 42px rgba(20,48,68,.16)!important;
+}
+header h1{color:#f4fbff!important}
+header p{color:#c6d8e6!important}
+/* Input workspace: light, calm and easy to scan */
+.layout>section.panel[aria-labelledby="in-title"]{
+  color:#183247!important;
+  background:linear-gradient(155deg,#ffffff 0%,#f8fbfd 100%)!important;
+  border:1px solid #d8e4eb!important;
+  box-shadow:0 12px 32px rgba(30,65,86,.08)!important;
+}
+.layout>section.panel[aria-labelledby="in-title"] h2,
+.layout>section.panel[aria-labelledby="in-title"] label,
+.layout>section.panel[aria-labelledby="in-title"] strong{
+  color:#183247!important;
+}
+.layout>section.panel[aria-labelledby="in-title"] .sub,
+.layout>section.panel[aria-labelledby="in-title"] .hint,
+.layout>section.panel[aria-labelledby="in-title"] .num span{
+  color:#62798a!important;
+}
+#fields .field,#fields .field:focus-within{
+  background:#f6fafc!important;
+  border:1px solid #dce7ed!important;
+  box-shadow:none!important;
+}
+#fields .field:focus-within{background:#eff9f9!important;border-color:#70b9bb!important}
+#fields .field label,#fields .field label strong{color:#203d50!important}
+#fields .field label small,#fields .field .hint,#fields .field .num span{color:#6b8191!important}
+#fields .field input[type="number"],
+.layout>section.panel[aria-labelledby="in-title"] input,
+.layout>section.panel[aria-labelledby="in-title"] select,
+.layout>section.panel[aria-labelledby="in-title"] textarea{
+  color:#183247!important;background:#fff!important;border:1px solid #cbdbe5!important;
+}
+.presets button{
+  color:#23465a!important;
+  background:#edf5f8!important;
+  border:1px solid #d2e2e9!important;
+  box-shadow:none!important;
+}
+.presets button:hover{color:#086d76!important;background:#e1f3f2!important;border-color:#8bc9c8!important}
+/* Main result: dark instrument-style surface */
+.results>.panel:first-child{
+  color:#edf6ff!important;
+  background:linear-gradient(150deg,#14283e 0%,#0d1d30 100%)!important;
+  border:1px solid #29445d!important;
+  box-shadow:0 16px 38px rgba(13,34,52,.20)!important;
+}
+.results>.panel:first-child h2,
+.results>.panel:first-child .pct{color:#f3f8ff!important}
+.results>.panel:first-child .sub,
+.results>.panel:first-child .msg,
+.results>.panel:first-child .scale{color:#b8cadd!important}
+.results>.panel:first-child .screen{
+  border:1px solid #2a4b60!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.2)!important;
+}
+.results>.panel:first-child .screen-cap{
+  color:#c5e2e8!important;
+  background:linear-gradient(115deg,#142b40 0%,#153747 58%,#17434a 100%)!important;
+}
+/* Impact analysis returns to a bright card for contrast and visual rhythm */
+.results>.panel:nth-child(2){
+  color:#183247!important;
+  background:linear-gradient(155deg,#ffffff 0%,#f7fbfd 100%)!important;
+  border:1px solid #d8e4eb!important;
+  box-shadow:0 12px 30px rgba(30,65,86,.07)!important;
+}
+.results>.panel:nth-child(2) h2{color:#183247!important}
+.results>.panel:nth-child(2) .sub,
+.results>.panel:nth-child(2) .legend{color:#62798a!important}
+.results>.panel:nth-child(2) .impact-track{background:#e8f0f4!important}
+.results>.panel:nth-child(2) .impact-val{color:#486276!important}
+/* About section stays dark to complete the alternating light/dark rhythm */
+.about-project{
+  background:linear-gradient(125deg,#102b3b 0%,#132f43 58%,#123b49 100%)!important;
+  border-color:#315365!important;
+}
+/* Keep controls legible on both light and dark surfaces */
+button:not(.lang-toggle):not(.secondary):not(.ghost),.btn:not(.secondary):not(.ghost){
+  color:#062229!important;
+}
+.lang-toggle{
+  color:#8ce9df!important;background:#173447!important;
+  border:1px solid rgba(140,233,223,.35)!important;
+}
+.lang-toggle:hover{background:#20475a!important}
+@media(max-width:880px){
+  .results{order:-1}
+}
+</style>
+
+
+<style id="expanded-color-spectrum">
+/* Expanded palette: teal, violet, coral, amber and blue accents */
+:root{
+  --teal:#087f8c;
+  --accent-violet:#7956c8;
+  --accent-coral:#e36c61;
+  --accent-amber:#c58a27;
+  --accent-blue:#397fc1;
+  --accent-mint:#2a9b83;
+}
+body{
+  background:
+    radial-gradient(ellipse at 4% 5%,rgba(121,86,200,.16),transparent 30rem),
+    radial-gradient(ellipse at 96% 8%,rgba(227,108,97,.13),transparent 27rem),
+    radial-gradient(ellipse at 78% 88%,rgba(57,127,193,.12),transparent 32rem),
+    linear-gradient(140deg,#f8f6ff 0%,#edf5fa 48%,#fff5f0 100%)!important;
+}
+header{
+  background:linear-gradient(112deg,#172b4d 0%,#3b326b 37%,#176b76 72%,#205c70 100%)!important;
+  border-color:#655b91!important;
+}
+.brand-kicker{color:#f4c77c!important;letter-spacing:2px}
+.brand-mark{filter:drop-shadow(0 0 12px rgba(111,220,224,.28))}
+.layout>section.panel[aria-labelledby="in-title"]{
+  background:linear-gradient(150deg,#fff 0%,#f2f0ff 100%)!important;
+  border-color:#d9d1f1!important;
+}
+.layout>section.panel[aria-labelledby="in-title"] h2{color:#55418f!important}
+#fields>.field:nth-of-type(4n+1){border-left:3px solid #6f9fd5!important}
+#fields>.field:nth-of-type(4n+2){border-left:3px solid #9a7bd2!important}
+#fields>.field:nth-of-type(4n+3){border-left:3px solid #e58b79!important}
+#fields>.field:nth-of-type(4n){border-left:3px solid #d5a64e!important}
+#fields .field:focus-within{box-shadow:0 0 0 3px rgba(121,86,200,.10)!important;border-color:#a997dc!important}
+#fields input[type=range]{accent-color:#7956c8!important}
+.presets button:nth-child(1){background:#e8f4f4!important;border-color:#b7dedd!important;color:#176c70!important}
+.presets button:nth-child(2){background:#edf1ff!important;border-color:#cbd4f5!important;color:#4f5eaa!important}
+.presets button:nth-child(3){background:#fff0eb!important;border-color:#f0c7ba!important;color:#a94e43!important}
+.results>.panel:first-child{
+  background:linear-gradient(145deg,#172a49 0%,#29294f 56%,#174b58 100%)!important;
+  border-color:#55527c!important;
+}
+.results>.panel:first-child .pct{color:#a7f0dc!important}
+.results>.panel:first-child .badge{background:linear-gradient(100deg,#7657c7,#328d9b)!important;color:#fff!important;border:1px solid rgba(255,255,255,.18)!important}
+.results>.panel:first-child .meter{background:#34425d!important}
+.results>.panel:first-child .meter i:nth-child(1){background:#52b89b!important}
+.results>.panel:first-child .meter i:nth-child(2){background:#e6b45e!important}
+.results>.panel:first-child .meter i:nth-child(3){background:#e47770!important}
+.results>.panel:first-child .screen-cap{background:linear-gradient(100deg,#29264f,#185d68)!important}
+.results>.panel:nth-child(2){
+  background:linear-gradient(150deg,#fff 0%,#f5f0ff 54%,#eef8fb 100%)!important;
+  border-color:#d8d0eb!important;
+}
+.results>.panel:nth-child(2) h2{color:#59458e!important}
+.results>.panel:nth-child(2) .impact-track{background:#e4e6f1!important}
+.results>.panel:nth-child(2) .impact-row:nth-of-type(3n+1) .impact-track i{background:linear-gradient(90deg,#4c9cc7,#69c5bc)!important}
+.results>.panel:nth-child(2) .impact-row:nth-of-type(3n+2) .impact-track i{background:linear-gradient(90deg,#9876d2,#c18ed4)!important}
+.results>.panel:nth-child(2) .impact-row:nth-of-type(3n) .impact-track i{background:linear-gradient(90deg,#e58b79,#e9b65f)!important}
+.about-project{
+  background:linear-gradient(120deg,#202b4b 0%,#433568 48%,#175967 100%)!important;
+  border-color:#615b87!important;
+}
+.about-project .about-kicker{color:#f1c77d!important}
+.about-project .about-stat{background:rgba(255,255,255,.075)!important;border-color:rgba(208,196,255,.24)!important}
+.about-project .about-stat strong{color:#a9e8dd!important}
+button:focus-visible,input:focus-visible{outline:3px solid rgba(121,86,200,.5)!important;outline-offset:2px}
+</style>
+
+
+<style id="ecg-color-refresh">
+.screen{background:linear-gradient(145deg,#160f32 0%,#211744 52%,#102d45 100%)!important;border:1px solid #7656a8!important;box-shadow:inset 0 0 32px rgba(135,91,210,.2),0 10px 28px rgba(10,8,35,.18)!important}
+.screen canvas{background:linear-gradient(135deg,#100d27 0%,#171638 58%,#0d263b 100%)!important}
+.screen-cap{color:#f3eaff!important;border-top:1px solid rgba(181,139,255,.35)!important;background:linear-gradient(110deg,#352052 0%,#26365f 52%,#15505a 100%)!important}
+#ecg-caption,.ecg-caption{color:#e5d7ff!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <button class="lang-toggle" id="langToggle" type="button" aria-label="Switch language">English</button>
+    <div class="brand-kicker">CARDIO · SMART SCREENING</div>
+    <div class="brand-lockup" aria-label="نبض‌آرا، پایش هوشمند ریتم قلب">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" role="img" focusable="false">
+          <defs>
+            <linearGradient id="pulseGradient" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#65f0d0"/>
+              <stop offset=".52" stop-color="#49b8ff"/>
+              <stop offset="1" stop-color="#b78aff"/>
+            </linearGradient>
+          </defs>
+          <path d="M32 54S8 40 8 23C8 12 21 7 32 19 43 7 56 12 56 23 56 40 32 54 32 54Z" fill="url(#pulseGradient)" opacity=".18" stroke="url(#pulseGradient)" stroke-width="2.5"/>
+          <path d="M10 32h11l5-10 8 21 7-15 4 4h9" fill="none" stroke="url(#pulseGradient)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div class="brand-copy">
+        <h1>نبض‌آرا</h1>
+        <span>پایش هوشمند ریتم قلب</span>
+      </div>
+    </div>
+    <p>هشت شاخص ECG و سیگنال ضربان را وارد کنید تا مدل، احتمال وجود آریتمی را برآورد کند. با تغییر هر ورودی، نتیجه و شکل موج به‌روز می‌شوند.</p>
+  </header>
+
+  <div class="layout">
+    <section class="panel" aria-labelledby="in-title">
+      <h2 id="in-title">ورودی‌ها</h2>
+      <p class="sub">مقادیر پیش‌فرض، میانهٔ داده‌های شما هستند.</p>
+      <div class="presets" id="presets"></div>
+      <div id="fields"></div>
+    </section>
+
+    <section class="results" aria-live="polite">
+      <div class="panel">
+        <h2>برآورد مدل</h2>
+        <p class="sub">احتمال وجود آریتمی</p>
+        <div class="verdict">
+          <div class="pct" id="pct">۰<small>٪</small></div>
+          <div class="badge" id="badge">—</div>
+        </div>
+        <p class="msg" id="msg"></p>
+        <div class="meter" aria-hidden="true"><i></i><i></i><i></i><div class="marker" id="marker" style="left:0%"></div></div>
+        <div class="scale" aria-hidden="true"><span>۰٪</span><span>۳۵٪</span><span>۶۰٪</span><span>۱۰۰٪</span></div>
+
+        <div class="screen">
+          <canvas id="ecg" aria-label="شکل موج ECG نمایشی بر پایه ورودی‌ها" role="img"></canvas>
+          <div class="screen-cap"><span id="cap-hr"></span><span>شکل موج نمایشی است و از روی ورودی‌ها ساخته می‌شود</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>اثر هر ورودی</h2>
+        <p class="sub">تغییر احتمال نسبت به حالتی که همان ورودی برابر میانهٔ داده‌ها باشد</p>
+        <div id="impact"></div>
+        <div class="legend"><span>کاهندهٔ خطر</span><span>افزایندهٔ خطر</span></div>
+      </div>
+
+    </section>
+  </div>
+
+  <footer class="about-project" aria-labelledby="about-title">
+    <div class="about-head">
+      <span class="about-kicker">PROJECT NOTES</span>
+      <h2 id="about-title">دربارهٔ پروژه</h2>
+      <p>نگاهی کوتاه به مدل، داده‌های ارزیابی و هدف این ابزار غربالگری آموزشی.</p>
+    </div>
+    <div class="about-content">
+      <p class="about-model">این پنل با استفاده از <strong>۶۰ درخت تصمیم تقویت‌شده</strong> طراحی شده و بر پایهٔ داده‌های ECG، احتمال وجود آریتمی را برآورد می‌کند.</p>
+      <div class="about-stats" aria-label="مشخصات مدل">
+        <div class="about-stat"><strong>۳٬۹۹۲</strong><span>نمونهٔ آموزش</span></div>
+        <div class="about-stat"><strong>۱٬۰۰۸</strong><span>نمونهٔ آزمون</span></div>
+        <div class="about-stat"><strong>۰٫۸۸</strong><span>AUC حدودی</span></div>
+        <div class="about-stat"><strong>۸۰٪</strong><span>دقت</span></div>
+        <div class="about-stat"><strong>۷۰٪</strong><span>حساسیت</span></div>
+      </div>
+      <div class="about-note"><span class="about-note-icon" aria-hidden="true">i</span><p>این پنل صرفاً یک ابزار آموزشی و نمایشی است؛ نتایج آن تشخیص پزشکی محسوب نمی‌شود و جایگزین ارزیابی پزشک یا بررسی تخصصی نوار قلب نیست.</p></div>
+    </div>
+  </footer>
+</div>
+
+<script>
+const MODEL = {"features":["qt_interval","t_wave_inversion","lf_hf_ratio","p_wave_amplitude","heart_rate","pr_interval","qrs_duration","rr_variability"],"init":-0.37196566858486285,"lr":0.1,"trees":[{"f":[1,0,2,-2,-2,3,-2,-2,0,2,-2,-2,3,-2,-2],"t":[0.44212,424.13063,1.98349,-2.0,-2.0,0.18772,-2.0,-2.0,410.92822,2.16958,-2.0,-2.0,0.16691,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.0,0.23189,0.08143,-0.42684,1.4476,0.39653,1.32576,2.134,-0.06857,-0.26211,-1.24196,0.88961,0.00268,0.47313,-0.46341]},{"f":[2,0,1,-2,-2,1,-2,-2,1,0,-2,-2,3,-2,-2],"t":[2.20744,435.05717,0.40095,-2.0,-2.0,0.65479,-2.0,-2.0,0.41539,449.04187,-2.0,-2.0,0.20822,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00018,-0.0475,-0.12102,0.43982,-0.66093,0.194,1.58756,-0.68923,0.28212,0.4377,1.83463,-0.79141,0.2192,1.1295,-0.09506]},{"f":[2,0,3,-2,-2,1,-2,-2,1,5,-2,-2,2,-2,-2],"t":[1.97566,428.62366,0.13135,-2.0,-2.0,0.57691,-2.0,-2.0,0.40159,134.91872,-2.0,-2.0,2.20867,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00032,-0.07593,-0.17704,-0.13979,-1.05273,0.11397,1.31094,-0.31211,0.14486,0.35653,-0.92383,1.46215,0.08304,0.00378,0.85056]},{"f":[1,0,2,-2,-2,3,-2,-2,0,2,-2,-2,1,-2,-2],"t":[0.44212,423.51463,2.12954,-2.0,-2.0,0.18772,-2.0,-2.0,443.35426,2.17523,-2.0,-2.0,0.69343,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00042,0.17861,0.05781,-0.19389,1.33457,0.30345,0.96046,1.62797,-0.05336,-0.08547,-0.52677,0.6076,0.25224,1.93649,-0.75076]},{"f":[1,0,2,-2,-2,3,-2,-2,0,2,-2,-2,3,-2,-2],"t":[0.47441,429.83481,2.05198,-2.0,-2.0,0.15964,-2.0,-2.0,410.9352,1.9758,-2.0,-2.0,0.16691,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00044,0.13644,0.06001,-0.21421,1.07773,0.29448,0.6766,1.44348,-0.05774,-0.21547,-1.13903,-0.02216,0.00415,0.50068,-0.47825]},{"f":[0,2,0,-2,-2,2,-2,-2,1,2,-2,-2,3,-2,-2],"t":[443.35426,2.17523,420.62311,-2.0,-2.0,2.4071,-2.0,-2.0,0.7027,2.387,-2.0,-2.0,0.14924,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00049,-0.02775,-0.0705,-0.64843,0.01016,0.18391,0.50478,1.36745,0.25062,0.38797,1.65996,-0.43726,-0.16569,1.96075,-0.93564]},{"f":[1,0,2,-2,-2,1,-2,-2,0,2,-2,-2,1,-2,-2],"t":[0.44212,423.51463,1.94873,-2.0,-2.0,0.40185,-2.0,-2.0,443.35426,2.20757,-2.0,-2.0,0.68568,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00048,0.14264,0.05036,-0.29499,0.80854,0.23801,1.20853,0.52985,-0.04279,-0.06891,-0.42465,0.53367,0.20572,1.61877,-0.55082]},{"f":[1,0,2,-2,-2,2,-2,-2,0,2,-2,-2,3,-2,-2],"t":[0.49966,429.37482,2.05198,-2.0,-2.0,1.56924,-2.0,-2.0,407.25479,2.40557,-2.0,-2.0,0.15463,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00043,0.0949,0.02567,-0.24907,0.82701,0.23482,1.66929,0.85434,-0.05323,-0.19798,-1.01078,1.86612,-0.00786,0.52528,-0.40556]},{"f":[0,2,3,-2,-2,2,-2,-2,1,1,-2,-2,5,-2,-2],"t":[443.35426,1.97252,0.13142,-2.0,-2.0,2.4071,-2.0,-2.0,0.75588,0.67391,-2.0,-2.0,184.25179,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00044,-0.02211,-0.07631,0.31574,-0.60975,0.08057,0.21177,1.14395,0.19913,0.28891,1.37498,0.42689,-0.21985,-1.18847,0.83681]},{"f":[1,0,2,-2,-2,3,-2,-2,0,3,-2,-2,1,-2,-2],"t":[0.41539,421.30809,1.93059,-2.0,-2.0,0.18153,-2.0,-2.0,442.17293,0.13142,-2.0,-2.0,0.69585,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00042,0.13566,0.04396,-0.31069,0.72841,0.2125,0.58341,1.32032,-0.03011,-0.05366,0.23035,-0.39615,0.16257,1.32667,-0.68043]},{"f":[0,2,3,-2,-2,5,-2,-2,3,1,-2,-2,1,-2,-2],"t":[420.41743,2.19718,0.13408,-2.0,-2.0,140.08427,-2.0,-2.0,0.15114,0.62436,-2.0,-2.0,0.54457,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00035,-0.07134,-0.10962,-0.08854,-0.80053,0.19466,-2.88175,0.87384,0.05193,0.17198,0.49325,1.53414,0.00828,0.47109,-0.37563]},{"f":[1,0,2,-2,-2,1,-2,-2,0,2,-2,-2,1,-2,-2],"t":[0.3534,418.33458,1.92273,-2.0,-2.0,0.29657,-2.0,-2.0,435.05717,2.16151,-2.0,-2.0,0.66389,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00038,0.18221,0.06749,-0.31105,0.80256,0.25308,1.52691,0.90844,-0.0187,-0.05145,-0.38796,0.48426,0.08949,0.83604,-0.45966]},{"f":[0,1,3,-2,-2,2,-2,-2,3,2,-2,-2,1,-2,-2],"t":[410.83687,0.47672,0.1188,-2.0,-2.0,1.9758,-2.0,-2.0,0.13148,1.77963,-2.0,-2.0,0.34985,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00034,-0.09448,0.12193,2.48354,0.27609,-0.14453,-0.91683,0.01216,0.02984,0.16364,1.07878,0.08407,0.00583,0.93374,-0.07717]},{"f":[2,0,3,-2,-2,1,-2,-2,1,3,-2,-2,2,-2,-2],"t":[1.90029,435.70163,0.13135,-2.0,-2.0,0.65412,-2.0,-2.0,0.40159,0.20483,-2.0,-2.0,2.49738,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00038,-0.04449,-0.08261,0.18919,-0.70227,0.11008,1.0854,-0.52197,0.06021,0.15402,0.54215,1.14277,0.03421,0.08787,1.20523]},{"f":[0,2,3,-2,-2,1,-2,-2,3,1,-2,-2,1,-2,-2],"t":[420.62311,2.19718,0.13408,-2.0,-2.0,0.57128,-2.0,-2.0,0.17364,0.62436,-2.0,-2.0,0.52061,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00036,-0.05556,-0.08499,-0.0408,-0.69228,0.14799,0.94375,-0.04549,0.04101,0.10413,0.30174,0.97392,-0.02146,0.53806,-0.5176]},{"f":[0,2,3,-2,-2,2,-2,-2,1,2,-2,-2,6,-2,-2],"t":[443.35426,1.90029,0.15102,-2.0,-2.0,2.40557,-2.0,-2.0,0.76228,2.387,-2.0,-2.0,136.39867,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00038,-0.01537,-0.05793,0.06798,-0.68304,0.04369,0.11185,0.87449,0.13776,0.20048,1.07643,-0.7721,-0.17112,-0.967,3.50312]},{"f":[0,1,3,-2,-2,2,-2,-2,1,0,-2,-2,3,-2,-2],"t":[406.05043,0.48299,0.13288,-2.0,-2.0,1.65015,-2.0,-2.0,0.33456,411.545,-2.0,-2.0,0.15111,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00035,-0.09718,0.17019,2.08081,0.33324,-0.13557,-1.11332,-0.44744,0.01971,0.17088,-0.15181,1.00305,0.00718,0.33821,-0.1427]},{"f":[0,2,3,-2,-2,2,-2,-2,3,1,-2,-2,1,-2,-2],"t":[422.0031,1.97578,0.10242,-2.0,-2.0,2.39802,-2.0,-2.0,0.17536,0.59788,-2.0,-2.0,0.54463,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00036,-0.04541,-0.08549,0.53918,-0.58328,0.05839,0.11702,0.93672,0.03808,0.09207,0.24759,0.72951,-0.01868,0.48296,-0.54461]},{"f":[0,1,3,-2,-2,3,-2,-2,1,2,-2,-2,0,-2,-2],"t":[446.72665,0.41539,0.20577,-2.0,-2.0,0.18608,-2.0,-2.0,0.76367,2.35978,-2.0,-2.0,463.12042,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00038,-0.0109,0.08044,0.23661,0.99366,-0.03055,-0.04744,-0.48193,0.15845,0.22555,1.30317,-1.50327,-0.19048,-1.1859,3.02877]},{"f":[0,2,3,-2,-2,1,-2,-2,1,0,-2,-2,3,-2,-2],"t":[429.82846,2.04988,0.13412,-2.0,-2.0,0.67602,-2.0,-2.0,0.66352,437.94878,-2.0,-2.0,0.15787,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00032,-0.02858,-0.06109,0.08408,-0.5577,0.07101,0.23947,1.10154,0.05301,0.0995,0.20424,0.84234,-0.07427,0.72215,-0.6865]},{"f":[0,1,3,-2,-2,2,-2,-2,1,4,-2,-2,3,-2,-2],"t":[410.83687,0.47672,0.1188,-2.0,-2.0,1.71905,-2.0,-2.0,0.31666,98.43444,-2.0,-2.0,0.13148,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00031,-0.06491,0.09905,1.87508,0.24654,-0.10282,-0.9269,-0.24262,0.02039,0.18702,-0.28528,1.12172,0.0099,0.47859,-0.04649]},{"f":[0,2,3,-2,-2,5,-2,-2,1,1,-2,-2,6,-2,-2],"t":[444.50412,1.87355,0.14828,-2.0,-2.0,169.17139,-2.0,-2.0,0.76228,0.47697,-2.0,-2.0,136.39867,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00032,-0.01081,-0.0443,0.10366,-0.59718,0.03039,0.32655,-0.0503,0.11464,0.16997,0.4659,1.18047,-0.14867,-0.99118,3.28838]},{"f":[0,2,3,-2,-2,5,-2,-2,3,1,-2,-2,1,-2,-2],"t":[420.41743,2.19718,0.08627,-2.0,-2.0,140.08427,-2.0,-2.0,0.17364,0.62436,-2.0,-2.0,0.43646,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00031,-0.03995,-0.06037,1.09892,-0.37931,0.10197,-3.05186,0.54599,0.02889,0.07137,0.18668,0.77366,-0.01305,0.70726,-0.27899]},{"f":[0,1,7,-2,-2,2,-2,-2,3,0,-2,-2,2,-2,-2],"t":[390.68898,0.53581,74.66507,-2.0,-2.0,2.20931,-2.0,-2.0,0.13054,422.3969,-2.0,-2.0,1.80335,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00029,-0.15282,0.10141,3.18945,-0.42024,-0.17238,-1.23194,1.85259,0.00642,0.07099,0.15336,0.65257,-0.00808,-0.35972,0.13883]},{"f":[0,2,1,-2,-2,2,-2,-2,1,2,-2,-2,3,-2,-2],"t":[435.05717,2.21105,0.28584,-2.0,-2.0,2.5091,-2.0,-2.0,0.67711,2.35757,-2.0,-2.0,0.15864,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00029,-0.01765,-0.03416,0.93493,-0.21274,0.08149,0.27199,1.04862,0.05724,0.11101,0.65081,-0.56428,-0.07665,0.76859,-0.71873]},{"f":[0,1,0,-2,-2,3,-2,-2,1,2,-2,-2,0,-2,-2],"t":[446.20885,0.52677,431.06183,-2.0,-2.0,0.19773,-2.0,-2.0,0.76367,2.3621,-2.0,-2.0,446.46513,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00026,-0.00818,0.02939,0.02414,0.56332,-0.03715,-0.09174,-0.78853,0.11256,0.15968,1.11182,-1.16596,-0.1209,5.91353,-0.95994]},{"f":[1,3,0,-2,-2,0,-2,-2,0,3,-2,-2,1,-2,-2],"t":[0.3534,0.211,418.33458,-2.0,-2.0,429.60626,-2.0,-2.0,443.35426,0.13142,-2.0,-2.0,0.76228,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00023,0.08968,0.05563,-0.11844,0.65091,0.20675,1.50425,0.89821,-0.00925,-0.01953,0.18374,-0.19432,0.08649,0.77168,-0.66628]},{"f":[0,1,7,-2,-2,2,-2,-2,3,1,-2,-2,0,-2,-2],"t":[390.68898,0.53581,74.66507,-2.0,-2.0,2.20931,-2.0,-2.0,0.08635,0.63929,-2.0,-2.0,437.19601,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00018,-0.13459,0.09021,2.74414,-0.40032,-0.15188,-1.20141,1.70941,0.00572,0.24462,1.86071,-0.07147,0.00268,-0.04963,0.29938]},{"f":[0,1,3,-2,-2,3,-2,-2,3,1,-2,-2,2,-2,-2],"t":[408.44385,0.60019,0.12283,-2.0,-2.0,0.06609,-2.0,-2.0,0.15111,0.68063,-2.0,-2.0,1.71697,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00019,-0.05308,0.01311,1.01202,-0.19892,-0.12261,1.74799,-0.86756,0.01331,0.05831,0.15709,1.20619,-0.00827,-0.56744,0.11034]},{"f":[1,3,0,-2,-2,6,-2,-2,2,0,-2,-2,5,-2,-2],"t":[0.3534,0.211,417.01678,-2.0,-2.0,93.80229,-2.0,-2.0,2.49738,447.66383,-2.0,-2.0,199.48687,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00022,0.08063,0.04989,-0.13399,0.58034,0.18637,-3.01925,1.33614,-0.00833,-0.01262,-0.10146,0.69759,0.18414,0.99407,-3.30413]},{"f":[0,2,3,-2,-2,2,-2,-2,3,4,-2,-2,1,-2,-2],"t":[420.41743,1.97204,0.11896,-2.0,-2.0,2.35851,-2.0,-2.0,0.18611,99.09696,-2.0,-2.0,0.49922,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00017,-0.02853,-0.05608,0.20161,-0.5606,0.04339,0.07868,0.79567,0.02071,0.04638,-0.52306,0.28447,-0.0233,0.55931,-0.47233]},{"f":[1,0,6,-2,-2,0,-2,-2,0,2,-2,-2,1,-2,-2],"t":[0.28655,411.38597,132.95757,-2.0,-2.0,444.6521,-2.0,-2.0,429.82846,2.10795,-2.0,-2.0,0.64796,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00018,0.12255,-0.04023,-0.66738,2.0105,0.17576,1.30071,-1.67189,-0.00458,-0.02262,-0.22983,0.26246,0.02927,0.34345,-0.28876]},{"f":[3,1,6,-2,-2,0,-2,-2,0,1,-2,-2,3,-2,-2],"t":[0.08627,0.63929,116.923,-2.0,-2.0,411.1217,-2.0,-2.0,394.8822,0.46886,-2.0,-2.0,0.1317,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00016,0.19569,0.37895,0.37633,2.06542,-0.03537,-1.02651,1.32092,-0.00274,-0.09035,1.90421,-0.91018,0.00345,0.25255,-0.04132]},{"f":[1,3,3,-2,-2,2,-2,-2,0,2,-2,-2,1,-2,-2],"t":[0.40156,0.20733,0.14319,-2.0,-2.0,2.0868,-2.0,-2.0,447.66383,2.42452,-2.0,-2.0,0.76367,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00016,0.04948,0.0279,0.59418,0.01075,0.12729,1.22942,0.30522,-0.00948,-0.01577,-0.10997,0.60839,0.09776,1.0019,-1.03384]},{"f":[2,0,5,-2,-2,1,-2,-2,3,0,-2,-2,2,-2,-2],"t":[1.24322,432.55779,162.75851,-2.0,-2.0,0.6063,-2.0,-2.0,0.13051,390.64726,-2.0,-2.0,1.75937,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00013,-0.10488,-0.14993,-1.35474,-0.58751,0.04617,1.06805,-1.3256,0.00391,0.05759,-0.84304,0.33767,-0.008,-0.34825,0.08455]},{"f":[0,3,3,-2,-2,5,-2,-2,3,2,-2,-2,2,-2,-2],"t":[422.0031,0.2484,0.08627,-2.0,-2.0,140.49237,-2.0,-2.0,0.15114,1.73523,-2.0,-2.0,1.75848,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00014,-0.02213,-0.02525,0.8473,-0.17838,0.3567,-2.16311,2.03193,0.01863,0.07139,0.68195,-0.04031,-0.00013,-0.37274,0.13166]},{"f":[1,0,5,-2,-2,0,-2,-2,0,2,-2,-2,1,-2,-2],"t":[0.28655,413.21638,178.76646,-2.0,-2.0,444.6521,-2.0,-2.0,443.35426,2.40557,-2.0,-2.0,0.75588,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00013,0.10627,-0.02274,0.30279,-2.1634,0.16079,1.32515,-1.45352,-0.00394,-0.011,-0.08774,0.57656,0.06105,0.64781,-0.56586]},{"f":[7,0,1,-2,-2,3,-2,-2,4,7,-2,-2,1,-2,-2],"t":[113.80044,410.83687,0.49089,-2.0,-2.0,0.16691,-2.0,-2.0,147.97698,115.22795,-2.0,-2.0,0.44125,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-9e-05,0.00371,-0.03289,0.46224,-0.45852,0.01541,0.22468,-0.07797,-0.09731,-0.11579,-1.80939,-0.41443,0.34624,0.56992,2.71223]},{"f":[3,2,1,-2,-2,1,-2,-2,2,0,-2,-2,6,-2,-2],"t":[0.09586,1.79022,0.67909,-2.0,-2.0,0.66215,-2.0,-2.0,1.75943,433.65906,-2.0,-2.0,119.92384,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.0001,0.10716,0.19141,1.21138,-0.7257,-0.20288,-1.57153,0.57309,-0.00334,-0.02907,-0.33635,0.296,0.01452,0.21338,-0.0886]},{"f":[1,5,4,-2,-2,0,-2,-2,3,0,-2,-2,1,-2,-2],"t":[0.40156,138.62408,126.13812,-2.0,-2.0,400.25905,-2.0,-2.0,0.19848,418.70151,-2.0,-2.0,0.54631,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00011,0.04218,-0.22007,-1.66149,0.4914,0.0477,1.50851,0.24842,-0.00805,0.00156,-0.19612,0.13301,-0.06078,0.11817,-0.72888]},{"f":[2,1,5,-2,-2,7,-2,-2,3,2,-2,-2,2,-2,-2],"t":[1.24322,0.46241,166.54301,-2.0,-2.0,104.50416,-2.0,-2.0,0.1317,1.78,-2.0,-2.0,1.84853,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00011,-0.09267,0.03837,-0.52639,1.1089,-0.13175,-1.0023,0.15871,0.00345,0.0512,0.41962,-0.03929,-0.00795,-0.26223,0.08984]},{"f":[1,4,2,-2,-2,2,-2,-2,0,3,-2,-2,1,-2,-2],"t":[0.25522,114.72269,1.98749,-2.0,-2.0,2.05845,-2.0,-2.0,438.00816,0.1317,-2.0,-2.0,0.64817,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-0.00012,0.11358,-0.00046,-0.95704,1.27508,0.17715,1.63563,0.06834,-0.00289,-0.01118,0.16339,-0.14271,0.03713,0.59757,-0.30072]},{"f":[7,7,2,-2,-2,3,-2,-2,7,6,-2,-2,7,-2,-2],"t":[113.80044,113.14427,2.49738,-2.0,-2.0,0.17956,-2.0,-2.0,116.45047,136.49607,-2.0,-2.0,117.05979,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-9e-05,0.00331,0.00221,-0.00368,0.76991,0.32483,2.38931,0.28841,-0.08708,-0.22132,-1.46131,3.53774,-0.03487,1.38341,-0.38993]},{"f":[0,1,0,-2,-2,6,-2,-2,1,1,-2,-2,7,-2,-2],"t":[457.26566,0.33456,408.09499,-2.0,-2.0,144.58759,-2.0,-2.0,0.67929,0.54428,-2.0,-2.0,86.6622,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-8e-05,-0.00202,0.05974,-0.48676,0.58195,-0.00674,-0.02529,-0.92906,0.1494,0.12662,1.11981,1.21577,0.41711,2.44359,-1.11399]},{"f":[0,1,7,-2,-2,2,-2,-2,3,2,-2,-2,2,-2,-2],"t":[390.68898,0.53581,74.66507,-2.0,-2.0,2.20931,-2.0,-2.0,0.1317,1.24535,-2.0,-2.0,1.84853,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-6e-05,-0.08057,0.09449,2.67822,-0.35681,-0.09404,-1.12201,1.72931,0.00347,0.04235,-0.56573,0.26282,-0.00589,-0.22444,0.08691]},{"f":[3,6,7,-2,-2,2,-2,-2,0,2,-2,-2,4,-2,-2],"t":[0.07036,106.14101,63.18029,-2.0,-2.0,1.49755,-2.0,-2.0,420.41743,1.72731,-2.0,-2.0,98.22997,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-8e-05,0.30038,-0.2883,-1.38954,-1.42098,0.41812,1.49965,2.0874,-0.00099,-0.02045,-0.41034,0.05503,0.01327,-0.47933,0.11016]},{"f":[5,2,3,-2,-2,1,-2,-2,3,1,-2,-2,0,-2,-2],"t":[169.35688,1.8358,0.15135,-2.0,-2.0,0.69141,-2.0,-2.0,0.09684,0.44967,-2.0,-2.0,450.70074,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-8e-05,0.01544,-0.00966,0.21839,-0.45482,0.04281,0.12882,0.91978,-0.01683,0.11534,1.69224,0.18177,-0.02079,-0.1435,0.68903]},{"f":[7,7,1,-2,-2,2,-2,-2,6,5,-2,-2,3,-2,-2],"t":[109.69574,108.00877,0.41539,-2.0,-2.0,1.9277,-2.0,-2.0,139.65726,171.98595,-2.0,-2.0,0.14756,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-8e-05,0.00389,0.00161,0.24129,-0.0376,0.19666,0.07162,1.62707,-0.06339,-0.05316,-0.05235,-0.62273,-0.32126,-2.19202,-1.29177]},{"f":[5,0,4,-2,-2,4,-2,-2,5,2,-2,-2,5,-2,-2],"t":[136.29145,433.21547,126.13812,-2.0,-2.0,109.22452,-2.0,-2.0,169.35688,1.8358,-2.0,-2.0,170.53258,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-8e-05,-0.1525,-0.24186,-1.68325,-0.75962,0.16523,-1.33578,1.66893,0.00151,0.01694,-0.0426,0.2207,-0.0148,-0.56666,-0.049]},{"f":[0,1,2,-2,-2,0,-2,-2,1,2,-2,-2,3,-2,-2],"t":[429.73332,0.72995,2.40558,-2.0,-2.0,406.87988,-2.0,-2.0,0.64796,1.9993,-2.0,-2.0,0.15787,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-7e-05,-0.01107,-0.01653,-0.1269,0.60137,0.12522,-0.66232,1.66676,0.02039,0.04713,0.55359,-0.15081,-0.04219,0.43347,-0.49469]},{"f":[1,4,2,-2,-2,2,-2,-2,3,2,-2,-2,0,-2,-2],"t":[0.25522,114.72269,1.98749,-2.0,-2.0,2.05845,-2.0,-2.0,0.13054,1.24535,-2.0,-2.0,437.19601,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-6e-05,0.09581,-0.00589,-0.9227,1.24628,0.15249,1.54457,-0.01616,-0.0024,0.02905,-0.55923,0.20796,-0.01014,-0.12527,0.18905]},{"f":[1,3,0,-2,-2,2,-2,-2,3,0,-2,-2,4,-2,-2],"t":[0.54043,0.22288,429.76314,-2.0,-2.0,2.25037,-2.0,-2.0,0.20827,411.58221,-2.0,-2.0,83.41891,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-5e-05,0.0155,0.00698,-0.06756,0.3213,0.11993,0.99685,-0.30596,-0.01413,-0.00095,-0.42894,0.14548,-0.13248,3.95972,-0.87693]},{"f":[3,1,1,-2,-2,3,-2,-2,6,1,-2,-2,2,-2,-2],"t":[0.08627,0.63929,0.48986,-2.0,-2.0,0.08348,-2.0,-2.0,145.09888,0.54043,-2.0,-2.0,2.40386,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-7e-05,0.12793,0.26793,0.27967,1.76385,-0.0486,-0.83102,1.53201,-0.00176,-4e-05,0.08716,-0.0851,-0.14693,-1.16666,1.33943]},{"f":[0,3,0,-2,-2,2,-2,-2,1,1,-2,-2,4,-2,-2],"t":[457.26566,0.15053,403.50537,-2.0,-2.0,1.71697,-2.0,-2.0,0.67929,0.54428,-2.0,-2.0,112.91977,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-6e-05,-0.00169,0.01637,-0.27592,0.16041,-0.01295,-0.4911,0.02939,0.12594,0.10491,1.09552,1.1845,0.37309,-1.08418,2.09866]},{"f":[7,7,5,-2,-2,2,-2,-2,4,4,-2,-2,0,-2,-2],"t":[109.69574,108.00877,136.0839,-2.0,-2.0,1.9277,-2.0,-2.0,147.97698,141.62288,-2.0,-2.0,409.53391,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-6e-05,0.00347,0.00144,-0.91047,0.01773,0.17506,0.06408,1.50307,-0.05633,-0.06496,-0.29034,-1.44901,0.22612,-1.18516,1.90359]},{"f":[6,2,0,-2,-2,7,-2,-2,3,3,-2,-2,1,-2,-2],"t":[119.91338,1.97709,429.24991,-2.0,-2.0,82.86377,-2.0,-2.0,0.1505,0.08635,-2.0,-2.0,0.25514,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-6e-05,0.01278,-0.00576,-0.1791,0.23746,0.04812,0.02516,0.49435,-0.01479,0.02328,1.01226,0.08675,-0.03831,0.89922,-0.26607]},{"f":[2,0,1,-2,-2,2,-2,-2,0,5,-2,-2,-2],"t":[2.49738,446.72665,0.28655,-2.0,-2.0,2.35978,-2.0,-2.0,453.38687,199.48687,-2.0,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,-1],"v":[-5e-05,-0.00217,-0.00597,0.57018,-0.05157,0.05433,0.61325,-2.17999,0.08668,0.09589,0.71465,-3.49196,-4.53118]},{"f":[7,1,7,-2,-2,0,-2,-2,0,3,-2,-2,1,-2,-2],"t":[60.90503,0.72486,58.55939,-2.0,-2.0,438.96034,-2.0,-2.0,446.20885,0.15102,-2.0,-2.0,0.78798,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-3e-05,0.03626,0.01919,-0.06329,0.77835,0.21265,2.15503,-0.68023,-0.00495,-0.00889,0.05835,-0.13333,0.04932,0.67181,-0.77137]},{"f":[0,1,7,-2,-2,2,-2,-2,3,2,-2,-2,2,-2,-2],"t":[390.68898,0.53581,74.66507,-2.0,-2.0,2.20931,-2.0,-2.0,0.1317,1.78,-2.0,-2.0,1.7599,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-3e-05,-0.06205,0.08635,2.3504,-0.34178,-0.07346,-1.09588,1.66479,0.00269,0.03325,0.33285,-0.1521,-0.00466,-0.21258,0.04437]},{"f":[2,1,1,-2,-2,7,-2,-2,3,2,-2,-2,3,-2,-2],"t":[1.24322,0.46241,0.31849,-2.0,-2.0,104.50416,-2.0,-2.0,0.13051,1.78,-2.0,-2.0,0.13062,-2.0,-2.0],"l":[1,2,3,-1,-1,6,-1,-1,9,10,-1,-1,13,-1,-1],"r":[8,5,4,-1,-1,7,-1,-1,12,11,-1,-1,14,-1,-1],"v":[-5e-05,-0.06618,0.0444,-1.69996,0.51225,-0.09916,-0.90163,0.36825,0.0025,0.03321,0.34299,-0.13854,-0.00431,-2.37627,-0.02273]}]};
+const PRESETS = {"low": {"qt_interval": 387.195, "t_wave_inversion": 0.726, "lf_hf_ratio": 1.754, "p_wave_amplitude": 0.135, "heart_rate": 119.959, "pr_interval": 153.329, "qrs_duration": 121.411, "rr_variability": 95.682}, "high": {"qt_interval": 454.405, "t_wave_inversion": 0.421, "lf_hf_ratio": 1.234, "p_wave_amplitude": 0.148, "heart_rate": 126.771, "pr_interval": 150.865, "qrs_duration": 121.527, "rr_variability": 103.767}};
+const MEDIANS = {"qt_interval": 423.802, "t_wave_inversion": 0.548, "lf_hf_ratio": 1.828, "p_wave_amplitude": 0.162, "heart_rate": 120.644, "pr_interval": 168.626, "qrs_duration": 118.768, "rr_variability": 82.21};
+
+const FIELDS = [
+  {group:"زمان‌بندی سیگنال", groupEn:"Signal timing", items:[
+    {k:"heart_rate", name:"ضربان قلب", en:"Heart rate", unit:"bpm", min:60, max:180, step:1},
+    {k:"pr_interval", name:"فاصلهٔ PR", en:"PR interval", unit:"ms", min:120, max:220, step:1},
+    {k:"qrs_duration", name:"مدت QRS", en:"QRS duration", unit:"ms", min:80, max:160, step:1},
+    {k:"qt_interval", name:"فاصلهٔ QT", en:"QT interval", unit:"ms", min:350, max:480, step:1},
+    {k:"rr_variability", name:"تغییرپذیری RR", en:"RR variability", unit:"ms", min:20, max:150, step:1},
+  ]},
+  {group:"شکل موج و تعادل خودکار", groupEn:"Waveform & autonomic balance", items:[
+    {k:"t_wave_inversion", name:"وارونگی موج T", en:"T-wave inversion", unit:"شاخص", min:0, max:1, step:0.01},
+    {k:"p_wave_amplitude", name:"دامنهٔ موج P", en:"P-wave amplitude", unit:"mV", min:0.05, max:0.3, step:0.005},
+    {k:"lf_hf_ratio", name:"نسبت LF/HF", en:"LF/HF ratio", unit:"نسبت", min:0.5, max:3, step:0.01},
+  ]},
+];
+const ALL = FIELDS.flatMap(g => g.items);
+const nf = new Intl.NumberFormat("fa-IR", {maximumFractionDigits:0});
+const nf1 = new Intl.NumberFormat("fa-IR", {maximumFractionDigits:1});
+const formatNumber = v => new Intl.NumberFormat(currentLang === "fa" ? "fa-IR" : "en-US", {maximumFractionDigits:0}).format(v);
+let currentLang = "fa";
+const state = {};
+ALL.forEach(f => state[f.k] = MEDIANS[f.k]);
+
+/* ---------- Model ---------- */
+function predictX(x){
+  let z = MODEL.init;
+  for (const t of MODEL.trees){
+    let n = 0;
+    while (t.l[n] !== -1) n = x[t.f[n]] <= t.t[n] ? t.l[n] : t.r[n];
+    z += MODEL.lr * t.v[n];
+  }
+  return 1 / (1 + Math.exp(-z));
+}
+const vec = s => MODEL.features.map(k => s[k]);
+
+/* ---------- Build inputs ---------- */
+const fieldsEl = document.getElementById("fields");
+const refs = {};
+FIELDS.forEach(g => {
+  const h = document.createElement("div");
+  h.style.cssText = "font-weight:700;font-size:13px;color:var(--teal);margin:14px 0 2px";
+  h.textContent = currentLang === "fa" ? g.group : g.groupEn;
+  fieldsEl.appendChild(h);
+  g.items.forEach(f => {
+    const d = document.createElement("div");
+    d.className = "field";
+    d.innerHTML = `
+      <div class="field-top">
+        <label for="n_${f.k}">${currentLang === "fa" ? f.name : f.en}<small>${currentLang === "fa" ? f.en : f.name}</small></label>
+        <div class="num"><input type="number" id="n_${f.k}" min="${f.min}" max="${f.max}" step="${f.step}"><span>${f.unit}</span></div>
+      </div>
+      <input type="range" id="r_${f.k}" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${currentLang === "fa" ? f.name : f.en}">
+      <div class="hint" id="h_${f.k}"></div>`;
+    fieldsEl.appendChild(d);
+    refs[f.k] = {num:d.querySelector("#n_"+f.k), rng:d.querySelector("#r_"+f.k), hint:d.querySelector("#h_"+f.k)};
+    refs[f.k].num.addEventListener("input", e => {
+      const v = parseFloat(e.target.value);
+      if (Number.isFinite(v)){ state[f.k] = v; refs[f.k].rng.value = v; update(); }
+    });
+    refs[f.k].num.addEventListener("change", e => {
+      let v = parseFloat(e.target.value);
+      if (!Number.isFinite(v)) v = MEDIANS[f.k];
+      v = Math.min(f.max, Math.max(f.min, v));
+      state[f.k] = v; syncField(f); update();
+    });
+    refs[f.k].rng.addEventListener("input", e => {
+      state[f.k] = parseFloat(e.target.value); refs[f.k].num.value = state[f.k]; update();
+    });
+  });
+});
+function fmtVal(f, v){ return f.step < 0.1 ? (+v).toFixed(f.step < 0.01 ? 3 : 2) : String(+(+v).toFixed(2)); }
+function syncField(f){
+  const dec = f.step < 0.01 ? 3 : f.step < 1 ? 2 : 0;
+  state[f.k] = +(+state[f.k]).toFixed(dec);
+  refs[f.k].num.value = state[f.k];
+  refs[f.k].rng.value = state[f.k];
+}
+function setAll(vals){
+  ALL.forEach(f => { state[f.k] = vals[f.k]; syncField(f); });
+  update();
+}
+
+/* Presets */
+const presetsEl = document.getElementById("presets");
+[[currentLang === "fa" ? "میانهٔ داده‌ها" : "Data median", MEDIANS], [currentLang === "fa" ? "نمونهٔ کم‌خطر" : "Low-risk example", PRESETS.low], [currentLang === "fa" ? "نمونهٔ پرخطر" : "High-risk example", PRESETS.high]].forEach(([label, vals]) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = label;
+  b.addEventListener("click", () => setAll(vals));
+  presetsEl.appendChild(b);
+});
+
+/* ---------- Result ---------- */
+const $ = id => document.getElementById(id);
+function level(p){
+  if (p < 0.35) return currentLang === "fa" ? {c:"lvl-low", t:"خطر کم", m:"الگوی ورودی‌ها به نمونه‌های بدون آریتمی نزدیک‌تر است."} : {c:"lvl-low", t:"Low risk", m:"The input pattern is closer to samples without arrhythmia."};
+  if (p < 0.60) return currentLang === "fa" ? {c:"lvl-mid", t:"مرزی", m:"الگو در محدودهٔ مرزی است؛ بررسی بیشتر و ثبت دوبارهٔ سیگنال معقول است."} : {c:"lvl-mid", t:"Borderline", m:"The pattern is borderline; further review and another signal recording may be reasonable."};
+  return currentLang === "fa" ? {c:"lvl-high", t:"خطر بالا", m:"الگوی ورودی‌ها به نمونه‌های دارای آریتمی شبیه است."} : {c:"lvl-high", t:"High risk", m:"The input pattern resembles samples with arrhythmia."};
+}
+
+function renderImpact(p){
+  const x = vec(state);
+  const rows = ALL.map((f, i) => {
+    const x2 = x.slice();
+    const idx = MODEL.features.indexOf(f.k);
+    x2[idx] = MEDIANS[f.k];
+    return {f, d: p - predictX(x2)};
+  }).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+  const max = Math.max(0.05, ...rows.map(r => Math.abs(r.d)));
+  $("impact").innerHTML = rows.map(r => {
+    const w = Math.abs(r.d) / max * 50;
+    const pos = r.d >= 0;
+    const style = pos ? `left:50%;width:${w}%;background:var(--high)` : `left:${50 - w}%;width:${w}%;background:var(--low)`;
+    const pc = Math.round(Math.abs(r.d) * 100);
+    const val = (pc === 0 ? "" : r.d >= 0 ? "+" : "−") + formatNumber(pc) + (currentLang === "fa" ? "٪" : "%");
+    return `<div class="impact-row"><span>${currentLang === "fa" ? r.f.name : r.f.en}</span><div class="impact-track"><div class="impact-bar" style="${style}"></div></div><span class="impact-val">${val}</span></div>`;
+  }).join("");
+}
+
+function update(){
+  ALL.forEach(f => {
+    const v = state[f.k], out = v < f.min || v > f.max;
+    refs[f.k].hint.className = "hint" + (out ? " warn" : "");
+    refs[f.k].hint.textContent = out
+      ? (currentLang === "fa" ? "خارج از بازهٔ داده‌های آموزش؛ برآورد کم‌اعتبار است" : "Outside the training-data range; estimate reliability is limited")
+      : (currentLang === "fa" ? `بازهٔ داده‌ها: ${f.min} تا ${f.max} — میانه: ${fmtVal(f, MEDIANS[f.k])}` : `Data range: ${f.min}–${f.max} — median: ${fmtVal(f, MEDIANS[f.k])}`);
+  });
+  const p = predictX(vec(state));
+  const L = level(p);
+  $("pct").innerHTML = formatNumber(p * 100) + `<small>${currentLang === "fa" ? "٪" : "%"}</small>`;
+  $("pct").className = "pct " + L.c;
+  $("badge").className = "badge " + L.c;
+  $("badge").textContent = L.t;
+  $("msg").textContent = L.m;
+  $("marker").style.left = (p * 100) + "%";
+  renderImpact(p);
+  buildTrace();
+  $("cap-hr").textContent = currentLang === "fa" ? "ضربان " + nf.format(state.heart_rate) + " در دقیقه" : "Heart rate " + Math.round(state.heart_rate) + " bpm";
+  if (reduceMotion && W) draw(0);
+}
+
+/* ---------- ECG trace ---------- */
+const cv = $("ecg"), ctx = cv.getContext("2d");
+const DUR = 6000;               // ms visible
+let pts = [], W = 0, H = 0;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(t, c, s, a){ const z = (t - c) / s; return a * Math.exp(-0.5 * z * z); }
+
+function buildTrace(){
+  const s = state;
+  const rand = rng(7);
+  const randn = () => { let u = 0; for (let i = 0; i < 6; i++) u += rand(); return (u - 3) / 0.7071; };
+  const baseRR = 60000 / s.heart_rate;
+  const beats = [];
+  let t = 250;
+  while (t < DUR + 800){
+    beats.push(t);
+    let jitter = randn() * s.rr_variability * 0.25;
+    jitter = Math.max(-baseRR * 0.35, Math.min(baseRR * 0.35, jitter));
+    t += baseRR + jitter;
+  }
+  const qrs = s.qrs_duration, pr = s.pr_interval, qt = s.qt_interval;
+  const pAmp = s.p_wave_amplitude * 2.2;
+  const tAmp = Math.max(-0.45, Math.min(0.4, 0.32 - 0.6 * s.t_wave_inversion));
+  const N = 900;
+  pts = new Array(N);
+  for (let i = 0; i < N; i++){
+    const tm = i / (N - 1) * DUR;
+    let y = 0;
+    for (const r of beats){
+      if (Math.abs(tm - r) > 700) continue;
+      const onset = r - qrs * 0.4;
+      y += gauss(tm, onset - pr + 45, 20, pAmp);          // P
+      y += gauss(tm, onset + qrs * 0.1, qrs * 0.07, -0.14); // Q
+      y += gauss(tm, r, qrs * 0.09, 1.0);                  // R
+      y += gauss(tm, r + qrs * 0.35, qrs * 0.08, -0.26);   // S
+      y += gauss(tm, onset + qt - 85, 42, tAmp);           // T
+    }
+    pts[i] = y + (rand() - 0.5) * 0.012;
+  }
+}
+
+function resize(){
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  W = r.width; H = r.height;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function path(){
+  ctx.beginPath();
+  const base = H * 0.66, amp = H * 0.5;
+  pts.forEach((y, i) => {
+    const x = i / (pts.length - 1) * W, yy = base - y * amp;
+    i ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy);
+  });
+}
+
+function draw(now){
+  ctx.clearRect(0, 0, W, H);
+  // grid
+  const g = W / (DUR / 200);       // one big square = 200 ms
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += g / 5){
+    ctx.strokeStyle = Math.round(x / (g / 5)) % 5 === 0 ? "#7656A8" : "#352B5B";
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y <= H; y += g / 5){
+    ctx.strokeStyle = Math.round(y / (g / 5)) % 5 === 0 ? "#7656A8" : "#352B5B";
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  if (reduceMotion){
+    ctx.strokeStyle = "#55F2E3"; ctx.lineWidth = 2; path(); ctx.stroke();
+    return;
+  }
+  const head = ((now || 0) / 1000 * (W / 5)) % W;      // 5 s per sweep
+  ctx.strokeStyle = "rgba(255,132,190,.42)"; ctx.lineWidth = 1.6; path(); ctx.stroke();
+  const trail = W * 0.45;
+  for (const off of [0, W]){
+    ctx.save();
+    ctx.beginPath(); ctx.rect(head - trail + off, 0, trail, H); ctx.clip();
+    ctx.strokeStyle = "#55F2E3"; ctx.lineWidth = 2.2; path(); ctx.stroke();
+    ctx.restore();
+  }
+  const i = Math.min(pts.length - 1, Math.round(head / W * (pts.length - 1)));
+  ctx.fillStyle = "#FFD166";
+  ctx.beginPath(); ctx.arc(head, H * 0.66 - pts[i] * H * 0.5, 3.2, 0, 7); ctx.fill();
+}
+function loop(now){ draw(now); requestAnimationFrame(loop); }
+
+window.addEventListener("resize", () => { resize(); if (reduceMotion) draw(0); });
+
+
+const staticTranslations = {
+  "header p":["هشت شاخص ECG و سیگنال ضربان را وارد کنید تا مدل، احتمال وجود آریتمی را برآورد کند. با تغییر هر ورودی، نتیجه و شکل موج به‌روز می‌شوند.","Enter eight ECG and heart-rate signal features. The model estimates the likelihood of arrhythmia; results and waveform update as inputs change."],
+  "#in-title":["ورودی‌ها","Input parameters"],
+  ".layout > section:first-child .sub":["مقادیر پیش‌فرض، میانهٔ داده‌های شما هستند.","Default values represent the dataset medians."],
+  ".results .panel:first-child h2":["برآورد مدل","Model estimate"],
+  ".results .panel:first-child .sub":["احتمال وجود آریتمی","Estimated likelihood of arrhythmia"],
+  ".screen-cap span:last-child":["شکل موج نمایشی است و از روی ورودی‌ها ساخته می‌شود","Illustrative waveform generated from the input values"],
+  ".results .panel:nth-child(2) h2":["اثر هر ورودی","Impact of each input"],
+  ".results .panel:nth-child(2) .sub":["تغییر احتمال نسبت به حالتی که همان ورودی برابر میانهٔ داده‌ها باشد","Change in probability compared with setting that input to its dataset median"],
+  ".legend span:first-child":["کاهندهٔ خطر","Lowers risk"], ".legend span:last-child":["افزایندهٔ خطر","Raises risk"],
+  ".about-head h2":["دربارهٔ پروژه","About the project"],
+  ".about-head>p":["نگاهی کوتاه به مدل، داده‌های ارزیابی و هدف این ابزار غربالگری آموزشی.","An overview of the model, evaluation data, and the purpose of this educational screening tool."],
+  ".about-model":["این پنل با استفاده از ۶۰ درخت تصمیم تقویت‌شده طراحی شده و بر پایهٔ داده‌های ECG، احتمال وجود آریتمی را برآورد می‌کند.","This panel uses 60 boosted decision trees to estimate the likelihood of arrhythmia based on ECG data."],
+  ".about-note p":["این پنل صرفاً یک ابزار آموزشی و نمایشی است؛ نتایج آن تشخیص پزشکی محسوب نمی‌شود و جایگزین ارزیابی پزشک یا بررسی تخصصی نوار قلب نیست.","This panel is for educational and demonstration purposes only. Its results are not a medical diagnosis and do not replace a clinician’s assessment or specialist ECG review."],
+  ".about-stat:nth-child(1) span":["نمونهٔ آموزش","Training samples"], ".about-stat:nth-child(2) span":["نمونهٔ آزمون","Test samples"], ".about-stat:nth-child(3) span":["AUC حدودی","Approx. AUC"], ".about-stat:nth-child(4) span":["دقت","Accuracy"], ".about-stat:nth-child(5) span":["حساسیت","Sensitivity"]
+};
+function setLanguage(lang){
+  currentLang=lang; const fa=lang==="fa";
+  document.documentElement.lang=lang; document.documentElement.dir=fa?"rtl":"ltr";
+  document.title=fa?"نبض‌آرا | پایش هوشمند ریتم قلب":"NabzAra | Smart Heart Rhythm Screening";
+  $("langToggle").textContent=fa?"English":"فارسی";
+  $("langToggle").setAttribute("aria-label",fa?"Switch to English":"تغییر زبان به فارسی");
+  for(const [sel,vals] of Object.entries(staticTranslations)){const el=document.querySelector(sel);if(el){if(sel===".about-model"){el.innerHTML=fa?"این پنل با استفاده از <strong>۶۰ درخت تصمیم تقویت‌شده</strong> طراحی شده و بر پایهٔ داده‌های ECG، احتمال وجود آریتمی را برآورد می‌کند.":"This panel uses <strong>60 boosted decision trees</strong> to estimate the likelihood of arrhythmia based on ECG data.";}else el.textContent=vals[fa?0:1];}}
+  $("in-title").textContent=fa?"ورودی‌ها":"Input parameters";
+  const aboutKick=document.querySelector(".about-kicker"); if(aboutKick) aboutKick.textContent="PROJECT NOTES";
+  const kicker=document.querySelector(".brand-kicker"); if(kicker) kicker.textContent="CARDIO · SMART SCREENING";
+  const brandTitle=document.querySelector(".brand-copy h1"); if(brandTitle) brandTitle.textContent=fa?"نبض‌آرا":"NabzAra";
+  const ecg=document.querySelector("#ecg"); if(ecg) ecg.setAttribute("aria-label",fa?"شکل موج ECG نمایشی بر پایه ورودی‌ها":"Illustrative ECG waveform based on inputs");
+  const brandSub=document.querySelector(".brand-copy span"); if(brandSub) brandSub.textContent=fa?"پایش هوشمند ریتم قلب":"Smart Heart Rhythm Screening";
+  const cap=document.querySelector(".screen-cap"); if(cap) cap.style.direction=fa?"rtl":"ltr";
+  const about=document.querySelector(".about-project"); if(about) about.style.direction=fa?"rtl":"ltr";
+  const scale=document.querySelector(".scale"); if(scale){const vals=fa?["۰٪","۳۵٪","۶۰٪","۱۰۰٪"]:["0%","35%","60%","100%"];scale.innerHTML=vals.map(v=>`<span>${v}</span>`).join("");}
+  const footer=document.querySelector(".about-kicker");
+  // Rebuild language-dependent field and preset labels without changing input values.
+  fieldsEl.innerHTML=""; Object.keys(refs).forEach(k=>delete refs[k]);
+  FIELDS.forEach(g=>{const h=document.createElement("div");h.style.cssText="font-weight:700;font-size:13px;color:var(--teal);margin:14px 0 2px";h.textContent=fa?g.group:g.groupEn;fieldsEl.appendChild(h);g.items.forEach(f=>{const d=document.createElement("div");d.className="field";d.innerHTML=`<div class="field-top"><label for="n_${f.k}">${fa?f.name:f.en}<small>${fa?f.en:f.name}</small></label><div class="num"><input type="number" id="n_${f.k}" min="${f.min}" max="${f.max}" step="${f.step}"><span>${f.unit}</span></div></div><input type="range" id="r_${f.k}" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${fa?f.name:f.en}"><div class="hint" id="h_${f.k}"></div>`;fieldsEl.appendChild(d);refs[f.k]={num:d.querySelector("#n_"+f.k),rng:d.querySelector("#r_"+f.k),hint:d.querySelector("#h_"+f.k)};refs[f.k].num.addEventListener("input",e=>{const v=parseFloat(e.target.value);if(Number.isFinite(v)){state[f.k]=v;refs[f.k].rng.value=v;update();}});refs[f.k].num.addEventListener("change",e=>{let v=parseFloat(e.target.value);if(!Number.isFinite(v))v=MEDIANS[f.k];v=Math.min(f.max,Math.max(f.min,v));state[f.k]=v;syncField(f);update();});refs[f.k].rng.addEventListener("input",e=>{state[f.k]=parseFloat(e.target.value);refs[f.k].num.value=state[f.k];update();});});});
+  presetsEl.innerHTML=""; [[fa?"میانهٔ داده‌ها":"Data median",MEDIANS],[fa?"نمونهٔ کم‌خطر":"Low-risk example",PRESETS.low],[fa?"نمونهٔ پرخطر":"High-risk example",PRESETS.high]].forEach(([label,vals])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.addEventListener("click",()=>setAll(vals));presetsEl.appendChild(b);});
+  const legend=document.querySelectorAll(".legend span"); if(legend.length){legend[0].textContent=fa?"کاهندهٔ خطر":"Lowers risk";legend[1].textContent=fa?"افزایندهٔ خطر":"Raises risk";}
+  update();
+}
+$("langToggle").addEventListener("click",()=>setLanguage(currentLang==="fa"?"en":"fa"));
+
+/* ---------- Init ---------- */
+ALL.forEach(syncField);
+resize();
+update();
+if (reduceMotion){ draw(0); } else { requestAnimationFrame(loop); }
+</script>
+</body>
+</html>
+
+<style id="language-toggle-color-refresh">
+/* Language switch: vivid violet-to-coral gradient with clear hover/focus states */
+.lang-toggle{
+  color:#fff!important;
+  background:linear-gradient(115deg,#7048c8 0%,#a34fba 48%,#e16d78 100%)!important;
+  border:1px solid rgba(255,255,255,.55)!important;
+  box-shadow:0 6px 18px rgba(112,72,200,.28),inset 0 1px 0 rgba(255,255,255,.22)!important;
+  transition:background .2s ease,box-shadow .2s ease,transform .2s ease!important;
+}
+.lang-toggle:hover{
+  color:#fff!important;
+  background:linear-gradient(115deg,#5d39b3 0%,#8d3fa8 48%,#ce5366 100%)!important;
+  box-shadow:0 9px 22px rgba(112,72,200,.38)!important;
+  transform:translateY(-2px);
+}
+.lang-toggle:active{transform:translateY(0) scale(.97)}
+.lang-toggle:focus-visible{outline:3px solid #f3c76b!important;outline-offset:3px}
+</style>
